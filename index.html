@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Artist Landing — Puzzle Projects</title>
+
+  <style>
+    :root{
+      --paper:#f7f6f1;
+      --ink:#111111;
+      --muted:#4d4d4d;
+      --line:#111111;
+      --accent:#0b57d0;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--ink);
+      background: var(--paper);
+    }
+
+    .wrap{
+      min-height:100%;
+      padding: clamp(18px, 4vw, 44px);
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: clamp(16px, 3vw, 32px);
+      align-items:start;
+      max-width: 1160px;
+      margin:0 auto;
+    }
+    @media (max-width: 980px){ .wrap{grid-template-columns:1fr;} }
+
+    header{
+      grid-column: 1 / -1;
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:18px;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 6px;
+    }
+
+    .title{display:flex; flex-direction:column; gap:10px;}
+    .title h1{
+      margin:0;
+      font-weight: 800;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+      font-size: clamp(22px, 2.6vw, 34px);
+      line-height: 1.05;
+    }
+    .title p{
+      margin:0;
+      color: var(--muted);
+      max-width: 70ch;
+      line-height:1.55;
+      font-size: 14.5px;
+    }
+
+    .ctaRow{display:flex; gap:14px; flex-wrap:wrap; justify-content:flex-end;}
+    .btn{
+      appearance:none;
+      border:0;
+      background: transparent;
+      color: var(--ink);
+      padding: 0;
+      cursor:pointer;
+      text-decoration:none;
+      font-size: 13.5px;
+      letter-spacing:.02em;
+      text-transform: uppercase;
+      position: relative;
+    }
+    .btn::after{
+      content:"";
+      position:absolute;
+      left:0; right:0; bottom:-4px;
+      height:2px;
+      background: var(--ink);
+      transform: scaleX(.35);
+      transform-origin: left;
+      transition: transform .16s ease, background .16s ease;
+    }
+    .btn:hover::after{ transform: scaleX(1); }
+    .btn.primary{ color: var(--accent); }
+    .btn.primary::after{ background: var(--accent); transform: scaleX(.55); }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 6px 10px;
+      border: 2px solid var(--line);
+      background: transparent;
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .pill small{ color: var(--muted); font-size: 11px; letter-spacing:.04em; text-transform:none; }
+
+    .board, .side, .projectCard{
+      border: 2px solid var(--line);
+      overflow:hidden;
+      background: transparent;
+    }
+    .boardInner, .sideInner{ padding: 16px; display:grid; gap:16px; }
+
+    .hero{
+      position:relative;
+      overflow:hidden;
+      border: 2px solid var(--line);
+      background:
+        linear-gradient(to right, rgba(17,17,17,.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17,17,17,.04) 1px, transparent 1px);
+      background-size: 22px 22px;
+      min-height: 440px;
+    }
+    @media (max-width: 980px){ .hero{min-height: 380px;} }
+
+    .heroLabel{ position:absolute; left:14px; top:14px; z-index:5; }
+
+    .puzzle{
+      position:absolute;
+      inset: 0;
+      padding: 16px;
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+      z-index:4;
+      pointer-events:none;
+    }
+
+    .piece{
+      position:relative;
+      overflow:hidden;
+      border: 2px dashed var(--line);
+      background: transparent;
+      pointer-events:auto;
+      cursor:pointer;
+      touch-action: manipulation;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .piece:hover{ transform: translateY(-1px); background: rgba(17,17,17,.02); }
+
+    .piece .hint{
+      position:absolute;
+      inset:auto 10px 10px 10px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      z-index:3;
+      pointer-events:none;
+      color: var(--ink);
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      mix-blend-mode: multiply;
+    }
+    .piece .hint span{ color: var(--muted); text-transform:none; letter-spacing:.02em; }
+
+    .piece .img{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      object-fit: cover;
+      opacity:0;
+      transition: opacity .18s ease;
+      filter: contrast(1.02) saturate(1.02);
+    }
+    .piece.filled{ border-style: solid; }
+    .piece.filled .img{ opacity:1; }
+    .piece.filled .hint{ opacity:0; }
+
+    .shape-a{ clip-path: polygon(0% 6%, 72% 0%, 100% 18%, 94% 100%, 16% 100%, 0% 84%); }
+    .shape-b{ clip-path: polygon(8% 0%, 100% 8%, 100% 88%, 78% 100%, 0% 92%, 0% 18%); }
+    .shape-c{ clip-path: polygon(0% 10%, 22% 0%, 100% 10%, 92% 100%, 0% 92%); }
+    .shape-d{ clip-path: polygon(0% 0%, 88% 0%, 100% 24%, 92% 100%, 10% 100%, 0% 76%); }
+
+    .about{ display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 540px){ .about{ grid-template-columns: 1fr; } }
+    .card{
+      padding: 14px;
+      border: 2px solid var(--line);
+      background: transparent;
+    }
+    .card h3{
+      margin:0 0 8px;
+      font-size: 12px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+    .card p{ margin:0; color: var(--muted); font-size: 14px; line-height:1.6; }
+
+    .sideTop{
+      display:flex; align-items:flex-end; justify-content:space-between; gap:12px;
+      border-bottom: 2px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 4px;
+    }
+    .sideTop h2{
+      margin:0;
+      font-size: 12px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+    .sideTop p{ margin:6px 0 0; color: var(--muted); font-size: 13.5px; }
+
+    .projects{ display:grid; gap: 10px; }
+    .proj{
+      display:grid;
+      grid-template-columns: 84px 1fr;
+      gap: 12px;
+      align-items:center;
+      padding: 10px;
+      border: 2px solid var(--line);
+      background: transparent;
+      cursor: grab;
+      user-select:none;
+      transition: transform .12s ease;
+    }
+    .proj:hover{ transform: translateY(-1px); }
+    .thumb{
+      width: 84px; height: 58px;
+      border: 2px solid var(--line);
+      overflow:hidden;
+      background: transparent;
+    }
+    .thumb img{ width:100%; height:100%; object-fit: cover; display:block; }
+    .meta{ display:flex; flex-direction:column; gap:4px; }
+    .meta b{
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing:.06em;
+      text-transform: uppercase;
+      line-height:1.2;
+    }
+    .meta span{ font-size: 13.5px; color: var(--muted); line-height:1.45; }
+
+    .slots{ display:flex; gap:10px; flex-wrap:wrap; padding: 0; }
+    .slotDot{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 6px 10px;
+      border: 2px solid var(--line);
+      background: transparent;
+      font-size: 12px;
+      letter-spacing:.06em;
+      text-transform: uppercase;
+    }
+    .dot{ width:8px; height:8px; border:2px solid var(--line); border-radius: 0; background: transparent; }
+    .slotDot.filled .dot{ background: var(--accent); border-color: var(--accent); }
+    .slotDot small{ color: var(--ink); }
+
+    .flash{
+      position:absolute; inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 14px;
+      z-index:10;
+      background: rgba(247,246,241,.80);
+    }
+    .flash.show{ display:flex; }
+    .flash b{
+      padding: 10px 12px;
+      border: 2px solid var(--line);
+      background: transparent;
+      font-size: 12px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+
+    .view{ display:none; }
+    .view.active{ display:block; }
+
+    .projectPage{ grid-column: 1 / -1; display:grid; gap: 16px; }
+    .projectTop{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      padding: 14px;
+      border-bottom: 2px solid var(--line);
+      gap: 12px;
+    }
+    .projectTop h2{
+      margin:0;
+      font-size: 14px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+    .projectTop p{ margin:8px 0 0; color: var(--muted); font-size: 13.5px; }
+    .projectBody{ display:grid; grid-template-columns: 1.15fr .85fr; }
+    @media (max-width: 980px){ .projectBody{ grid-template-columns:1fr; } }
+    .projectImgWrap{
+      padding: 14px;
+      border-right: 2px solid var(--line);
+    }
+    @media (max-width: 980px){
+      .projectImgWrap{ border-right:0; border-bottom:2px solid var(--line); }
+    }
+    .projectImgWrap img{
+      width:100%;
+      height:auto;
+      max-height: 72vh;
+      object-fit: contain;
+      border: 2px solid var(--line);
+      background: transparent;
+    }
+    .projectText{ padding: 14px; }
+    .projectText h3{
+      margin:0 0 10px;
+      font-size: 12px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+    }
+    .projectText p{ margin:0; color: var(--muted); line-height:1.65; font-size: 14.5px; }
+
+    .fly{
+      position:fixed; z-index:60;
+      overflow:hidden;
+      border: 2px solid var(--line);
+      pointer-events:none;
+      transform-origin: top left;
+      will-change: transform, width, height;
+      background: var(--paper);
+    }
+    .fly img{ width:100%; height:100%; object-fit: cover; display:block; }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 18px;
+      padding: 10px 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 12px;
+      letter-spacing:.06em;
+      text-transform: uppercase;
+      z-index: 70;
+      display:none;
+    }
+    .toast.show{ display:block; }
+  </style>
+</head>
+<body>
+
+  <!-- BOARD VIEW -->
+  <div class="view active" id="view-board">
+    <div class="wrap">
+      <header>
+        <div class="title">
+          <h1>Jouw naam — Works</h1>
+          <p>
+            Sleep een project naar een puzzelstuk (of klik project → klik puzzelstuk).
+            <b>Double tap</b> (mobiel) / <b>double click</b> (desktop) op een gevuld stuk om de projectpagina te openen.
+          </p>
+        </div>
+        <div class="ctaRow">
+          <a class="btn" href="#contact">Contact</a>
+          <a class="btn primary" href="#" id="btnClear">Clear puzzle</a>
+        </div>
+      </header>
+
+      <section class="board">
+        <div class="boardInner">
+          <div class="hero">
+            <div class="heroLabel">
+              <div class="pill">Puzzle Portfolio <small>drag • snap • double tap</small></div>
+            </div>
+
+            <div class="puzzle" id="puzzle">
+              <div class="piece shape-a" data-slot="0">
+                <img class="img" alt="">
+                <div class="flash"><b></b></div>
+                <div class="hint"><b>Piece A</b><span>drop here</span></div>
+              </div>
+              <div class="piece shape-b" data-slot="1">
+                <img class="img" alt="">
+                <div class="flash"><b></b></div>
+                <div class="hint"><b>Piece B</b><span>drop here</span></div>
+              </div>
+              <div class="piece shape-c" data-slot="2">
+                <img class="img" alt="">
+                <div class="flash"><b></b></div>
+                <div class="hint"><b>Piece C</b><span>drop here</span></div>
+              </div>
+              <div class="piece shape-d" data-slot="3">
+                <img class="img" alt="">
+                <div class="flash"><b></b></div>
+                <div class="hint"><b>Piece D</b><span>drop here</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="about">
+            <div class="card">
+              <h3>Statement</h3>
+              <p>Vervang dit door je korte artist statement.</p>
+            </div>
+            <div class="card" id="contact">
+              <h3>Contact</h3>
+              <p>email@domain.com<br/>Instagram: @yourhandle<br/>Amsterdam</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="sideInner">
+          <div class="sideTop">
+            <div>
+              <h2>Projects</h2>
+              <p>Drag into a piece — or click to auto-place.</p>
+            </div>
+            <div class="pill" title="Tip">Tip: click a project then click a piece</div>
+          </div>
+
+          <div class="projects" id="projects"></div>
+
+          <div class="slots" id="slotsLegend">
+            <div class="slotDot" data-legend="0"><span class="dot"></span><small>A</small></div>
+            <div class="slotDot" data-legend="1"><span class="dot"></span><small>B</small></div>
+            <div class="slotDot" data-legend="2"><span class="dot"></span><small>C</small></div>
+            <div class="slotDot" data-legend="3"><span class="dot"></span><small>D</small></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- PROJECT VIEW -->
+  <div class="view" id="view-project">
+    <div class="wrap projectPage">
+      <header>
+        <div class="title">
+          <h1 id="pp-title">Project</h1>
+          <p id="pp-sub">Project page</p>
+        </div>
+        <div class="ctaRow">
+          <a class="btn primary" href="#" id="pp-back">← Back to puzzle</a>
+        </div>
+      </header>
+
+      <div class="projectCard">
+        <div class="projectTop">
+          <div class="left">
+            <h2 id="pp-title2">Project</h2>
+            <p id="pp-year">—</p>
+          </div>
+          <div class="pill" id="pp-pill">Project page</div>
+        </div>
+
+        <div class="projectBody">
+          <div class="projectImgWrap">
+            <img id="pp-img" alt="">
+          </div>
+          <div class="projectText">
+            <h3>Description</h3>
+            <p id="pp-text"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ✅ Professionele opzet: images staan in /images/
+    const projectsData = [
+      { title: "Project 1", year: "—", text: "Vul hier je projectbeschrijving in.", image: "images/project-1.jpg" },
+      { title: "Project 2", year: "—", text: "Vul hier je projectbeschrijving in.", image: "images/project-2.jpg" },
+      { title: "Project 3", year: "—", text: "Vul hier je projectbeschrijving in.", image: "images/project-3.png" },
+      { title: "Project 4", year: "—", text: "Vul hier je projectbeschrijving in.", image: "images/project-4.jpg" }
+    ];
+
+    const viewBoard = document.getElementById("view-board");
+    const viewProject = document.getElementById("view-project");
+
+    function showBoard() {
+      viewBoard.classList.add("active");
+      viewProject.classList.remove("active");
+      history.replaceState({view:"board"}, "", "#");
+    }
+
+    function showProject(projectIndex) {
+      const p = projectsData[projectIndex];
+      document.getElementById("pp-title").textContent = p.title;
+      document.getElementById("pp-title2").textContent = p.title;
+      document.getElementById("pp-sub").textContent = "Project page";
+      document.getElementById("pp-year").textContent = p.year || "—";
+      document.getElementById("pp-img").src = p.image;
+      document.getElementById("pp-img").alt = p.title;
+      document.getElementById("pp-text").textContent = p.text || "";
+      viewBoard.classList.remove("active");
+      viewProject.classList.add("active");
+      history.pushState({view:"project", projectIndex}, "", `#project-${projectIndex+1}`);
+    }
+
+    document.getElementById("pp-back").addEventListener("click", (e) => {
+      e.preventDefault();
+      showBoard();
+    });
+
+    window.addEventListener("popstate", () => {
+      if (!location.hash.startsWith("#project-")) showBoard();
+    });
+
+    const projectsEl = document.getElementById("projects");
+    const pieces = [...document.querySelectorAll(".piece")];
+    const legendDots = [...document.querySelectorAll(".slotDot")];
+
+    const slotToProject = new Map();
+    const projectToSlot = new Map();
+    let pendingProjectPick = null;
+
+    projectsData.forEach((p, i) => {
+      const row = document.createElement("div");
+      row.className = "proj";
+      row.draggable = true;
+      row.dataset.project = String(i);
+      row.innerHTML = `
+        <div class="thumb"><img src="${p.image}" alt="${escapeHtml(p.title)} thumbnail"></div>
+        <div class="meta">
+          <b>${escapeHtml(p.title)}</b>
+          <span>${escapeHtml(p.year || "—")} • ${escapeHtml(p.text || "")}</span>
+        </div>
+      `;
+
+      row.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", String(i));
+        e.dataTransfer.effectAllowed = "move";
+        toast("Drag onto a puzzle piece");
+      });
+
+      row.addEventListener("click", () => {
+        pendingProjectPick = i;
+        toast(`Selected “${p.title}”. Now click a puzzle piece.`);
+      });
+
+      projectsEl.appendChild(row);
+    });
+
+    document.getElementById("btnClear").addEventListener("click", (e) => {
+      e.preventDefault();
+      clearPuzzle();
+      toast("Puzzle cleared.");
+    });
+
+    pieces.forEach((piece, slotIndex) => {
+      piece.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+      });
+
+      piece.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        const projectIndex = Number(e.dataTransfer.getData("text/plain"));
+        if (Number.isFinite(projectIndex)) {
+          await snapProjectIntoSlot(projectIndex, slotIndex, { animateFrom: findProjectThumb(projectIndex) });
+        }
+      });
+
+      piece.addEventListener("click", async () => {
+        if (pendingProjectPick !== null) {
+          const proj = pendingProjectPick;
+          pendingProjectPick = null;
+          await snapProjectIntoSlot(proj, slotIndex, { animateFrom: findProjectThumb(proj) });
+          return;
+        }
+        if (!slotToProject.has(slotIndex)) {
+          toast("Drop a project here (or click a project first).");
+        } else {
+          toast("Double tap / double click to open project page.");
+        }
+      });
+
+      piece.addEventListener("dblclick", async () => {
+        if (!slotToProject.has(slotIndex)) return;
+        const projectIndex = slotToProject.get(slotIndex);
+        await flashTitle(piece, projectsData[projectIndex].title);
+        showProject(projectIndex);
+      });
+
+      let lastTap = 0;
+      piece.addEventListener("touchend", async () => {
+        const now = Date.now();
+        const dt = now - lastTap;
+        lastTap = now;
+        if (dt > 0 && dt < 300) {
+          if (!slotToProject.has(slotIndex)) return;
+          const projectIndex = slotToProject.get(slotIndex);
+          await flashTitle(piece, projectsData[projectIndex].title);
+          showProject(projectIndex);
+        }
+      }, { passive: true });
+    });
+
+    async function flashTitle(pieceEl, title) {
+      const flash = pieceEl.querySelector(".flash");
+      const label = flash.querySelector("b");
+      label.textContent = title;
+      flash.classList.add("show");
+      await sleep(520);
+      flash.classList.remove("show");
+      await sleep(40);
+    }
+
+    async function snapProjectIntoSlot(projectIndex, slotIndex, { animateFrom } = {}) {
+      if (projectToSlot.has(projectIndex)) {
+        const prevSlot = projectToSlot.get(projectIndex);
+        if (prevSlot !== slotIndex) removeFromSlot(prevSlot);
+      }
+      if (slotToProject.has(slotIndex)) {
+        removeFromSlot(slotIndex);
+      }
+
+      const piece = pieces[slotIndex];
+      const img = piece.querySelector(".img");
+      img.alt = projectsData[projectIndex].title;
+
+      if (animateFrom) {
+        await flyIntoPiece(animateFrom, piece, projectsData[projectIndex].image);
+      }
+
+      img.src = projectsData[projectIndex].image;
+      piece.classList.add("filled");
+      slotToProject.set(slotIndex, projectIndex);
+      projectToSlot.set(projectIndex, slotIndex);
+      updateLegend();
+      toast(`Placed “${projectsData[projectIndex].title}” into piece ${"ABCD"[slotIndex]}.`);
+    }
+
+    function removeFromSlot(slotIndex) {
+      const piece = pieces[slotIndex];
+      const img = piece.querySelector(".img");
+      piece.classList.remove("filled");
+      img.src = "";
+      img.alt = "";
+      if (slotToProject.has(slotIndex)) {
+        const projectIndex = slotToProject.get(slotIndex);
+        slotToProject.delete(slotIndex);
+        projectToSlot.delete(projectIndex);
+      }
+      updateLegend();
+    }
+
+    function clearPuzzle() {
+      pieces.forEach((_, slotIndex) => removeFromSlot(slotIndex));
+    }
+
+    function updateLegend() {
+      legendDots.forEach(dot => dot.classList.remove("filled"));
+      slotToProject.forEach((_projectIndex, slotIndex) => {
+        const el = document.querySelector(`.slotDot[data-legend="${slotIndex}"]`);
+        if (el) el.classList.add("filled");
+      });
+    }
+
+    function findProjectThumb(projectIndex) {
+      return projectsEl.querySelector(`.proj[data-project="${projectIndex}"] .thumb`);
+    }
+
+    function rectOf(el) {
+      const r = el.getBoundingClientRect();
+      return { x:r.left, y:r.top, w:r.width, h:r.height };
+    }
+
+    async function flyIntoPiece(fromEl, toPieceEl, imgSrc) {
+      const from = rectOf(fromEl);
+      const to = rectOf(toPieceEl);
+
+      const fly = document.createElement("div");
+      fly.className = "fly";
+      fly.style.left = from.x + "px";
+      fly.style.top = from.y + "px";
+      fly.style.width = from.w + "px";
+      fly.style.height = from.h + "px";
+      fly.innerHTML = `<img src="${imgSrc}" alt="">`;
+      document.body.appendChild(fly);
+
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const sx = to.w / from.w;
+      const sy = to.h / from.h;
+
+      fly.animate([
+        { transform: `translate(0px,0px) scale(1,1)`, opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 1, offset: 0.86 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx*1.02}, ${sy*1.02})`, opacity: 1 }
+      ], { duration: 520, easing: "cubic-bezier(.2,.9,.2,1)" });
+
+      await sleep(520);
+      fly.remove();
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[s]));
+    }
+
+    (function initRoute() {
+      if (location.hash.startsWith("#project-")) {
+        const n = Number(location.hash.replace("#project-",""));
+        const idx = n - 1;
+        if (Number.isFinite(idx) && idx >= 0 && idx < projectsData.length) {
+          showProject(idx);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
